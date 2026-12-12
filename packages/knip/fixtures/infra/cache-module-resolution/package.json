@@ -1,0 +1,7 @@
+{
+  "name": "@fixtures/cache-module-resolution",
+  "knip": {
+    "entry": ["src/index.js"],
+    "project": ["src/**/*.js"]
+  }
+}

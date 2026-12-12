@@ -337,8 +337,13 @@ export class ProjectPrincipal {
 
   private getCachedFile(filePath: string) {
     const cachedFile = this.cache.getCachedFile(filePath);
+    if (!cachedFile) return;
     const skipExports = this.skipExportsAnalysis.has(filePath) || !this.isReportExports;
-    return cachedFile?.skipExports === skipExports ? copyFileNode(cachedFile) : undefined;
+    if (cachedFile.skipExports !== skipExports) return;
+    for (const { specifier, filePath: resolvedFilePath } of cachedFile.imports.imports) {
+      if (this.resolveModule(specifier, filePath)?.resolvedFileName !== resolvedFilePath) return;
+    }
+    return copyFileNode(cachedFile);
   }
 
   analyzeSourceFile(
