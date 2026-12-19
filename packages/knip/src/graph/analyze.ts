@@ -317,6 +317,7 @@ export const analyze = async ({
               deputy.maybeAddReferencedExternalDependency(ws, packageName, {
                 specifier: extImport.specifier,
                 isTypeOnly: extImport.isTypeOnly,
+                isExplicitTypeOnly: !!(extImport.modifiers & IMPORT_FLAGS.TYPE_ONLY),
                 isResolved: extImport.filePath !== undefined,
                 isCaught: !!(extImport.modifiers & IMPORT_FLAGS.CAUGHT),
               });

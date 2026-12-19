@@ -1,0 +1,9 @@
+{
+  "name": "@fixtures/strict-type-only-imports",
+  "dependencies": {
+    "listed-type-only": "*"
+  },
+  "devDependencies": {
+    "dev-type-only": "*"
+  }
+}

@@ -53,6 +53,7 @@ interface DependencyReferenceOptions {
   specifier: string;
   isDevOnly?: boolean;
   isTypeOnly?: boolean;
+  isExplicitTypeOnly?: boolean;
   isResolved?: boolean;
   isPublishedType?: boolean;
   isCaught?: boolean;
@@ -244,6 +245,7 @@ export class DependencyDeputy {
       specifier,
       isDevOnly,
       isTypeOnly,
+      isExplicitTypeOnly,
       isResolved,
       isPublishedType,
       isCaught,
@@ -259,15 +261,23 @@ export class DependencyDeputy {
     const optionalPeerDependencies = this.getOptionalPeerDependencies(workspace.name);
     const workspaceNames = this.isStrict ? [workspace.name] : [workspace.name, ...workspace.ancestors.toReversed()];
     const isDevOrTypeOnly = isDevOnly || (isTypeOnly && !isPublishedType);
+    const isStrictTypeOnly = this.isStrict && isExplicitTypeOnly && isDevOrTypeOnly;
     const isCaughtOptionalPeer = isCaught && optionalPeerDependencies.has(packageName);
     const closestWorkspaceName = workspaceNames.find(name =>
-      this.isInDependencies(name, packageName, isDevOrTypeOnly, isCaughtOptionalPeer)
+      isStrictTypeOnly
+        ? this.isInDevDependencies(name, packageName)
+        : this.isInDependencies(name, packageName, isDevOrTypeOnly, isCaughtOptionalPeer)
     );
 
     // Prevent false positives by also marking the `@types/packageName` dependency as referenced
     const typesPackageName = !isDefinitelyTyped(packageName) && getDefinitelyTypedFor(packageName);
     const closestWorkspaceNameForTypes =
-      typesPackageName && workspaceNames.find(name => this.isInDependencies(name, typesPackageName, isDevOrTypeOnly));
+      typesPackageName &&
+      workspaceNames.find(name =>
+        isStrictTypeOnly
+          ? this.isInDevDependencies(name, typesPackageName)
+          : this.isInDependencies(name, typesPackageName, isDevOrTypeOnly)
+      );
 
     if (closestWorkspaceNameForTypes && !this.hasTypesIncluded.get(closestWorkspaceNameForTypes)?.has(packageName))
       this.addReference(closestWorkspaceNameForTypes, typesPackageName, isDevelopment);
@@ -277,6 +287,11 @@ export class DependencyDeputy {
       return true;
     }
     if (closestWorkspaceNameForTypes && isTypeOnly) return true;
+    if (isStrictTypeOnly) {
+      const manifest = this._manifests.get(workspace.name);
+      if (manifest?.allDependencies.has(packageName)) return true;
+      if (typesPackageName && manifest?.allDependencies.has(typesPackageName)) return true;
+    }
 
     if (this._manifests.get(workspace.name)?.engines[packageName]) return true;
 
@@ -337,6 +352,10 @@ export class DependencyDeputy {
     if (optionalDependencies.size) return optionalDependencies;
 
     return;
+  }
+
+  private isInDevDependencies(workspaceName: string, packageName: string) {
+    return this._manifests.get(workspaceName)?.devDependencies.includes(packageName) ?? false;
   }
 
   private isInDependencies(
