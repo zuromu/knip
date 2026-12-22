@@ -518,6 +518,13 @@ export class WorkspaceWorker {
         if (plugin.resolveConfig && isLoadConfig) {
           if (!plugin.parseConfig && parsed && isExternalReExportsOnly(parsed)) {
             cache.resolveConfig = [];
+            if (!config.entry && !cache.resolveFromAST?.length) {
+              if (plugin.entry)
+                for (const id of plugin.entry) inputs.push(Object.assign(toEntry(id), { isListed: true }));
+              if (plugin.production)
+                for (const id of plugin.production)
+                  inputs.push(Object.assign(toEntry(id, { production: true }), { isListed: true }));
+            }
           }
 
           if (!cache.resolveConfig) {

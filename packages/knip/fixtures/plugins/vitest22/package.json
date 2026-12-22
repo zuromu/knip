@@ -1,0 +1,7 @@
+{
+  "name": "@plugins/vitest22",
+  "devDependencies": {
+    "@repro/vitest-config": "*",
+    "vitest": "*"
+  }
+}
